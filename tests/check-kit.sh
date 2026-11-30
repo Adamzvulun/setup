@@ -13,7 +13,7 @@ if grep -rniE "$words" "$kit" --exclude-dir=skills || grep -rniE "$words" plugin
 fi
 
 # 2. Only known placeholders.
-known='PROJECT_NAME|PROJECT_SUMMARY|OWNER|REPO|STACK|STACK_SKILLS|CHECKS|DATE'
+known='PROJECT_NAME|PROJECT_SUMMARY|OWNER|REPO|STACK|STACK_SKILLS|CHECKS|DATE|LIVE_BRANCH|WORK_BRANCH'
 if grep -rnoE '\{\{[A-Z_]+\}\}' "$kit" --exclude-dir=skills | grep -vE "\{\{($known)\}\}"; then
   echo "FAIL: unknown placeholder" >&2
   fail=1

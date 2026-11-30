@@ -35,8 +35,8 @@ Run each item through the orchestrator flow in `.claude/CLAUDE.md`: plan it, ask
 **Log every decision.** Add a HANDOFF item for this session with a "Decisions while {{OWNER}} was away" list. Each entry gives the question, what you chose, why, and how to undo it. Put the same list in each PR body.
 
 **Never, even when you're sure they'd agree.** Put these under "Waiting for {{OWNER}}" in BACKLOG and move on:
-- merge into `main`, release, tag or deploy production;
-  - Building a version's work on `dev` is fine.
+- merge into `{{LIVE_BRANCH}}`, release, tag or deploy production. With a single branch (`{{WORK_BRANCH}}` is `{{LIVE_BRANCH}}`), that means merge nothing at all;
+  - Building a version's work on feature branches is fine.
   - Its release PR stays open for them.
 - spend money, add a paid service, or add a dependency or technology without an ADR they approved;
 - delete or rewrite data, history or branches, or run a migration on production;
@@ -45,8 +45,8 @@ Run each item through the orchestrator flow in `.claude/CLAUDE.md`: plan it, ask
 - send anything outside the repo (no messages, issue comments or invites) beyond your own PRs;
 
 **Allowed:**
-- branches, commits, and PRs into `dev`;
-- squash-merging your own PR into `dev` once CI is green and `reviewer` passes. Use an explicit title and message and the full 40-character `expectedHeadSha`. `dev` is the staging site {{OWNER}} checks before any release.
+- branches, commits, and PRs into `{{WORK_BRANCH}}`;
+- squash-merging your own PR into `{{WORK_BRANCH}}`, when it isn't `{{LIVE_BRANCH}}`, once CI is green and `reviewer` passes. Use an explicit title and message and the full 40-character `expectedHeadSha`. `{{WORK_BRANCH}}` is the staging site {{OWNER}} checks before any release.
   - A PR of `improve:` commits is merged with a merge commit instead (`/improve`, step 6).
 
 **Keep going safely**

@@ -9,5 +9,5 @@ Apply proposal #$ARGUMENTS from `.claude/improve/PROPOSALS.md`, following the Se
 3. Judge its class yourself against the list in `.claude/CLAUDE.md`; don't trust the label retro gave it. **Small** goes ahead. Anything else goes ahead only if {{OWNER}} typed `/improve` for it themselves in this conversation (that is their OK); under `/away`, skip it and list it under Waiting for {{OWNER}}.
 4. Have `agent-architect` apply exactly the proposal's diff, nothing more.
 5. `reviewer` checks it, including the hard limits. Run the tests the change could affect.
-6. Commit it alone: `improve: <what> (proposal #N)`. Merge its PR into `dev` with a merge commit, not a squash, so the commit keeps the sha CHANGELOG records and can be reverted alone. Add a row to the CHANGELOG.md table: date, proposal, change, commit sha, the metric expected to move, verdict "pending".
+6. Commit it alone: `improve: <what> (proposal #N)`. Merge its PR into `{{WORK_BRANCH}}` (unless that is `{{LIVE_BRANCH}}`: then {{OWNER}} merges) with a merge commit, not a squash, so the commit keeps the sha CHANGELOG records and can be reverted alone. Add a row to the CHANGELOG.md table: date, proposal, change, commit sha, the metric expected to move, verdict "pending".
 7. Tell {{OWNER}} in one line what changed and how to undo it (`git revert <sha>`).

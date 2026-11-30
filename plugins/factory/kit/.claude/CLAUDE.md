@@ -29,7 +29,7 @@ See [`docs/process/WORKFLOW.md`](../docs/process/WORKFLOW.md). In short:
 1. **Discover**: brainstorm and research in `docs/discovery/` and `docs/research/`.
 2. **Decide**: record decisions as ADRs in `docs/decisions/` (one decision per file, numbered).
 3. **Plan**: break work into GitHub Issues grouped into epics and milestones.
-4. **Build**: one branch per issue or feature, from `dev`. Its PR goes into `dev`, references its issue, includes tests, and updates docs. {{OWNER}} checks the live dev site, then a release PR takes `dev` to `main`, the live site.
+4. **Build**: one branch per issue or feature, from `{{WORK_BRANCH}}`. Its PR goes into `{{WORK_BRANCH}}`, references its issue, includes tests, and updates docs. {{OWNER}} checks the live dev site, then a release PR takes `{{WORK_BRANCH}}` to `{{LIVE_BRANCH}}`, the live site.
 5. **Reflect**: write a short retro per milestone in `docs/process/retros/`.
 
 ## Rules for Claude (from {{OWNER}})
@@ -72,7 +72,7 @@ See [`docs/process/WORKFLOW.md`](../docs/process/WORKFLOW.md). In short:
 5. Nothing is done until `reviewer` (with ponytail-review) passes and the full local checks (Project facts) pass locally, before the PR, not first in CI. The reviewer's Bash can't run the type checker, linter or formatter, so its brief carries their results.
 6. Report briefly: what was done, what changed, the test results, what was skipped or simplified, open issues, and the suggested next step.
 
-**Backlog.** [`BACKLOG.md`](BACKLOG.md) has In progress, Next, Blocked (with the reason) and Done. Add every request and move it as work moves; keep it short. PLAN.md and the GitHub issues stay the source of truth for the phases; the backlog points to them. `/status` summarizes it, and "next" takes the top item of Next. Commands: `/task`, `/status`, `/plan`, `/review`, `/cleanup`, `/retro`, `/improve <n>`, `/scoreboard`, and `/away` when {{OWNER}} is away: it is their go to work down the backlog in order, deciding as they would, logging every decision, and never crossing its hard limits (no `main`, no money, nothing irreversible).
+**Backlog.** [`BACKLOG.md`](BACKLOG.md) has In progress, Next, Blocked (with the reason) and Done. Add every request and move it as work moves; keep it short. PLAN.md and the GitHub issues stay the source of truth for the phases; the backlog points to them. `/status` summarizes it, and "next" takes the top item of Next. Commands: `/task`, `/status`, `/plan`, `/review`, `/cleanup`, `/retro`, `/improve <n>`, `/scoreboard`, and `/away` when {{OWNER}} is away: it is their go to work down the backlog in order, deciding as they would, logging every decision, and never crossing its hard limits (no `{{LIVE_BRANCH}}`, no money, nothing irreversible).
 
 **Escalate to {{OWNER}}, don't decide alone:** scope changes, conflicting requirements, anything irreversible, new paid services or dependencies, and an agent failing twice on the same task.
 
@@ -112,4 +112,4 @@ The upstream Jira and Confluence workflow commands are **not** used. Our workflo
 - **Known intermittent failures:** none yet (list each with its issue, so the tester treats a repeat as a root-cause task).
 - **Full local checks** (run before every PR):
 {{CHECKS}}
-- **Branches:** `main` is live, `dev` is staging, feature branches start from `dev`. PRs go into `dev`; a release PR takes `dev` to `main`.
+- **Branches:** `{{LIVE_BRANCH}}` is live, `{{WORK_BRANCH}}` is staging, feature branches start from `{{WORK_BRANCH}}`. PRs go into `{{WORK_BRANCH}}`; a release PR takes `{{WORK_BRANCH}}` to `{{LIVE_BRANCH}}`.

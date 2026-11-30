@@ -162,6 +162,76 @@ class FactoryTest(unittest.TestCase):
         self.assertIn("agent-guard.sh", settings)
         self.assertIn("session-start.sh", settings)
 
+    def test_map_puts_kit_files_where_the_project_keeps_them(self):
+        self.install("--map", "docs/decisions=docs/adr", "--set", "WORK_BRANCH=develop")
+        self.assertTrue((self.project / "docs/adr/0000-template.md").exists())
+        self.assertFalse((self.project / "docs/decisions").exists())
+        workflow = (self.project / "docs/process/WORKFLOW.md").read_text()
+        self.assertIn("docs/adr/", workflow)
+        self.assertNotIn("docs/decisions/", workflow)
+        self.assertIn("`develop`", workflow)
+        self.assertIn("`main`", (self.project / ".claude/commands/away.md").read_text())
+        # Still tracked as kit-owned, under its new path, and updates follow it there.
+        self.assertEqual(self.status(), {})
+        template = self.kit / "docs/decisions/0000-template.md"
+        template.write_text(template.read_text() + "\nKit change.\n")
+        self.assertEqual(self.status(), {"docs/adr/0000-template.md": "upstream"})
+        run("apply", self.kit, self.project, "docs/adr/0000-template.md")
+        self.assertIn("Kit change.", (self.project / "docs/adr/0000-template.md").read_text())
+        with self.assertRaises(SystemExit):
+            run("apply", self.kit, self.project, "docs/decisions/0000-template.md")
+
+    def test_map_refuses_paths_outside_the_project(self):
+        for bad in ("docs/decisions=../adr", "docs/decisions", "=docs/adr", "docs/decisions=/tmp/adr"):
+            with self.assertRaises(SystemExit, msg=bad):
+                self.install("--map", bad)
+        self.assertEqual(list(self.project.iterdir()), [])
+
+    def test_map_rewrites_only_the_mapped_path(self):
+        (self.kit / "docs/process/NOTES.md").write_text(
+            "docs/decisions/x.md, `docs/decisions`, (docs/decisions), \"docs/decisions\".\n"
+            "docs/decisions-old/x.md, foo/docs/decisions/x.md, docs/decisions.md\n"
+        )
+        self.install("--map", "docs/decisions=docs/adr", "--map", "docs/research=docs/adr-research")
+        self.assertEqual(
+            (self.project / "docs/process/NOTES.md").read_text(),
+            "docs/adr/x.md, `docs/adr`, (docs/adr), \"docs/adr\".\n"
+            "docs/decisions-old/x.md, foo/docs/decisions/x.md, docs/decisions.md\n",
+        )
+
+    def test_map_input_is_checked(self):
+        for bad in (
+            [".claude/hooks=tools/hooks"],  # Claude Code only looks in .claude/
+            [".github/ISSUE_TEMPLATE=templates"],
+            ["docs/decision=docs/adr"],  # matches no kit file
+            ["docs=documents", "docs/decisions=adr"],  # overlap
+            ["docs/decisions=docs/x", "docs/research=docs/x"],  # one destination
+        ):
+            with self.assertRaises(SystemExit, msg=bad):
+                self.install(*[x for m in bad for x in ("--map", m)])
+        self.assertEqual(list(self.project.iterdir()), [])
+
+    def test_one_branch_means_away_merges_nothing(self):
+        self.install("--set", "LIVE_BRANCH=main", "--set", "WORK_BRANCH=main")
+        away = (self.project / ".claude/commands/away.md").read_text()
+        self.assertIn("merge into `main`, release, tag or deploy production. With a single branch", away)
+        self.assertIn("that means merge nothing at all", away)
+        self.assertIn('branches: ["main", "main"]', (self.project / ".github/workflows/ci.yml").read_text())
+        with self.assertRaises(SystemExit):
+            run("install", self.kit, self.project / "other", *[x for v in VALUES for x in ("--set", v)],
+                "--set", "LIVE_BRANCH=", "--check", "pytest")
+
+    def test_a_project_set_up_before_the_branch_settings_updates_cleanly(self):
+        self.install()
+        path = self.project / factory.STATE
+        state = json.loads(path.read_text())
+        for key in ("LIVE_BRANCH", "WORK_BRANCH"):
+            del state["values"][key]
+        del state["map"]
+        path.write_text(json.dumps(state))
+        self.assertEqual(self.status(), {})
+        self.assertNotIn("{{", run("show", self.kit, self.project, ".claude/commands/away.md"))
+
     def test_bad_input_writes_nothing(self):
         with self.assertRaises(SystemExit):
             self.install("--skills", "no-such-skill")

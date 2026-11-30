@@ -2,6 +2,7 @@
 """Copies the factory kit into a project and keeps it current. Standard library only.
 
   factory.py install KIT TARGET --set KEY=VALUE ... [--check CMD ...] [--skills a,b] [--no-graphify]
+                     [--map OLD=NEW ...]   put kit files under OLD/ at the project's NEW/ instead
   factory.py status  KIT TARGET     what changed in the kit and in the project since setup
   factory.py show    KIT TARGET PATH   the kit's version of a file, placeholders filled (for diffs)
   factory.py apply   KIT TARGET PATH ... [--merged]   take the kit's version of these files
@@ -30,6 +31,7 @@ KIT_OWNED = (
     ".github/ISSUE_TEMPLATE/",
     ".github/pull_request_template.md",
 )
+DEFAULTS = {"LIVE_BRANCH": "main", "WORK_BRANCH": "dev"}
 REQUIRED = ("PROJECT_NAME", "PROJECT_SUMMARY", "OWNER", "REPO", "STACK")
 PLACEHOLDER = re.compile(r"\{\{([A-Z_]+)\}\}")
 
@@ -46,15 +48,38 @@ def kit_files(kit: Path):
     return sorted(p.relative_to(kit).as_posix() for p in kit.rglob("*") if p.is_file())
 
 
-def render(path: Path, values: dict) -> bytes:
-    """The kit file with its placeholders filled. Binary files pass through."""
+def remap(rel: str, mapping: dict) -> str:
+    """Where a kit path lives in this project (--map docs/decisions=docs/adr)."""
+    for old, new in mapping.items():
+        if rel == old or rel.startswith(old + "/"):
+            return new + rel[len(old) :]
+    return rel
+
+
+def owned(rel: str, mapping: dict) -> bool:
+    """Kit-owned, judged by the file's path in the kit (mapping undone)."""
+    for old, new in mapping.items():
+        if rel == new or rel.startswith(new + "/"):
+            return kit_owned(old + rel[len(new) :])
+    return kit_owned(rel)
+
+
+def render(path: Path, values: dict, mapping: dict | None = None) -> bytes:
+    """The kit file with its placeholders filled and mapped paths rewritten. Binary files pass through."""
     data = path.read_bytes()
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
         return data
     # Unknown names are left alone: vendored skills may hold their own {{...}} text.
-    return PLACEHOLDER.sub(lambda m: values.get(m.group(1), m.group(0)), text).encode("utf-8")
+    text = PLACEHOLDER.sub(lambda m: values.get(m.group(1), m.group(0)), text)
+    # shortcut: relative links (../decisions/x.md) aren't rewritten; setup checks them by hand.
+    if mapping:
+        # One pass, longest first, so a rewritten path is never rewritten again.
+        olds = "|".join(re.escape(o) for o in sorted(mapping, key=len, reverse=True))
+        pattern = rf"(?<![\w/.-])({olds})(?![\w-]|\.\w)"
+        text = re.sub(pattern, lambda m: mapping[m.group(1)], text)
+    return text.encode("utf-8")
 
 
 def kit_commit(kit: Path) -> str:
@@ -70,7 +95,11 @@ def load_state(target: Path) -> dict:
     path = target / STATE
     if not path.exists():
         sys.exit(f"{path} is missing: this project wasn't set up from the kit (run install)")
-    return json.loads(path.read_text())
+    state = json.loads(path.read_text())
+    # Projects set up before a value or the map existed get the defaults they were installed with.
+    state["values"] = {**DEFAULTS, **state["values"]}
+    state.setdefault("map", {})
+    return state
 
 
 def save_state(target: Path, state: dict) -> None:
@@ -99,8 +128,14 @@ def install(args) -> None:
     chosen = sorted(filter(None, args.skills.split(",")))
     values["STACK_SKILLS"] = ", ".join(f"`{s}`" for s in chosen) or "none"
     values.setdefault("DATE", date.today().isoformat())
+    if empty := [k for k, v in values.items() if not v.strip()]:
+        sys.exit(f"--set {empty[0]}= is empty")
+    values = {**DEFAULTS, **values}
+    mapping = parse_map(args.map)
 
-    sources = {rel: kit / rel for rel in kit_files(kit)}
+    if unused := [old for old in mapping if not any(remap(rel, {old: ""}) != rel for rel in kit_files(kit))]:
+        sys.exit(f"--map {unused[0]}=…: no kit file is under {unused[0]}")
+    sources = {remap(rel, mapping): kit / rel for rel in kit_files(kit)}
     optional = kit.parent / "optional-skills"
     for name in filter(None, args.skills.split(",")):
         skill = optional / name
@@ -118,9 +153,9 @@ def install(args) -> None:
     for rel, src in sources.items():
         if (target / rel).exists():
             continue
-        data = render(src, values)
+        data = render(src, values, mapping)
         write(target, rel, data, src)
-        if kit_owned(rel):
+        if owned(rel, mapping):
             hashes[rel] = sha(data)
     if args.no_graphify and ".claude/settings.json" in sources and ".claude/settings.json" not in clashes:
         drop_graphify_hooks(target / ".claude/settings.json")
@@ -138,6 +173,7 @@ def install(args) -> None:
             "graphify": not args.no_graphify,
             "skills": sorted(filter(None, args.skills.split(","))),
             "values": values,
+            "map": mapping,
             "files": hashes,
         },
     )
@@ -159,8 +195,29 @@ def kit_version(kit: Path) -> str:
     return json.loads(manifest.read_text()).get("version", "unknown") if manifest.exists() else "unknown"
 
 
+def parse_map(pairs: list) -> dict:
+    mapping = {}
+    for pair in pairs:
+        old, sep, new = pair.partition("=")
+        if not sep or any(not p or Path(p).is_absolute() or ".." in Path(p).parts for p in (old, new)):
+            sys.exit(f"--map takes OLD=NEW, two paths inside the project, not {pair!r}")
+        old, new = old.rstrip("/"), new.rstrip("/")
+        if old.split("/")[0] in (".claude", ".github"):
+            sys.exit(f"--map {old}: Claude Code and GitHub look for these files where they are")
+        mapping[old] = new
+    if len(set(mapping.values())) < len(mapping):
+        sys.exit("--map: two folders can't share one destination")
+    paths = [*mapping, *mapping.values()]
+    for a in paths:
+        for b in paths:
+            if a != b and b.startswith(a + "/"):
+                sys.exit(f"--map paths overlap ({a} and {b}): map each folder once")
+    return mapping
+
+
 def kit_sources(kit: Path, state: dict) -> dict:
-    sources = {rel: kit / rel for rel in kit_files(kit) if kit_owned(rel)}
+    mapping = state.get("map", {})
+    sources = {remap(rel, mapping): kit / rel for rel in kit_files(kit) if kit_owned(rel)}
     optional = kit.parent / "optional-skills"
     for name in state.get("skills", []):
         for p in (optional / name).rglob("*"):
@@ -176,7 +233,7 @@ def changes(kit: Path, target: Path, state: dict) -> dict:
     for rel in sorted(set(sources) | set(recorded)):
         here = target / rel
         mine = sha(here.read_bytes()) if here.exists() else None
-        theirs = sha(render(sources[rel], state["values"])) if rel in sources else None
+        theirs = sha(render(sources[rel], state["values"], state.get("map"))) if rel in sources else None
         was = recorded.get(rel)
         if theirs is None:
             out[rel] = "removed"
@@ -215,13 +272,13 @@ def apply(args) -> None:
     sources = kit_sources(kit, state)
     for rel in args.paths:
         parts = Path(rel).parts
-        if Path(rel).is_absolute() or ".." in parts or not kit_owned(rel):
+        if Path(rel).is_absolute() or ".." in parts or not owned(rel, state.get("map", {})):
             sys.exit(f"{rel} isn't a kit-owned path; the project owns it")
         if rel not in sources and rel not in state["files"]:
             sys.exit(f"{rel} isn't in the kit and wasn't installed from it")
     for rel in args.paths:
         if rel in sources:
-            data = render(sources[rel], state["values"])
+            data = render(sources[rel], state["values"], state.get("map"))
             if not args.merged:
                 write(target, rel, data, sources[rel])
             # Recording the kit's version means only later kit changes show as upstream.
@@ -243,7 +300,7 @@ def show(args) -> None:
     sources = kit_sources(kit, state)
     if args.path not in sources:
         sys.exit(f"{args.path} isn't a kit-owned file in this kit")
-    sys.stdout.buffer.write(render(sources[args.path], state["values"]))
+    sys.stdout.buffer.write(render(sources[args.path], state["values"], state.get("map")))
 
 
 def main(argv=None) -> None:
@@ -257,6 +314,7 @@ def main(argv=None) -> None:
     p.add_argument("--skills", default="", help="optional skills, comma-separated")
     p.add_argument("--no-graphify", action="store_true")
     p.add_argument("--keep-existing", action="store_true", help="leave files the project already has")
+    p.add_argument("--map", action="append", default=[], metavar="OLD=NEW", help="e.g. docs/decisions=docs/adr")
     p.set_defaults(run=install)
     for name, run in (("status", status), ("apply", apply), ("show", show)):
         p = sub.add_parser(name)

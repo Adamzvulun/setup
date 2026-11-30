@@ -14,7 +14,7 @@
 1. (the next steps, in order)
 
 ## How to work (short version of [WORKFLOW](WORKFLOW.md) and [CLAUDE.md](../../.claude/CLAUDE.md))
-- `main` is the live site, and `dev` is the dev site and the default branch. Feature branches come from `dev`; PRs go into `dev` (`Closes #N`).
+- `{{LIVE_BRANCH}}` is the live site, and `{{WORK_BRANCH}}` is the dev site and the default branch. Feature branches come from `{{WORK_BRANCH}}`; PRs go into `{{WORK_BRANCH}}` (`Closes #N`).
 - Never merge a PR with a red CI check.
 
 ## Environment facts

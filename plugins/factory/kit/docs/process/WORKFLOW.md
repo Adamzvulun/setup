@@ -26,11 +26,12 @@ Idea ──► Discovery doc ──► ADR(s) ──► Epic issue ──► Fea
   - `prio:p0|p1|p2`
 
 ## 4. Execution
-- **Branches:** `main` is the live site, `dev` is the dev site and the default branch, and feature branches are created from `dev`.
-  - Branch per issue or feature, from `dev`. A PR into `dev` says `Closes #N`.
-  - **Release:** when {{OWNER}} is happy with the dev site, a PR from `dev` into `main` (`Release vX.Y.Z`, merge commit, then tag `main`).
-  - **Hotfix:** branch from `main`, PR into `main`, then merge `main` back into `dev`.
-  - Never merge a red PR. Release PRs into `main` too: Claude merges them (merge commit) once every check passes and the work checks out. Nobody pushes directly to `dev` or `main`.
+- **Branches:** `{{LIVE_BRANCH}}` is the live site, `{{WORK_BRANCH}}` is the dev site and the default branch, and feature branches are created from `{{WORK_BRANCH}}`.
+  - Branch per issue or feature, from `{{WORK_BRANCH}}`. A PR into `{{WORK_BRANCH}}` says `Closes #N`.
+  - **Release:** when {{OWNER}} is happy with the dev site, a PR from `{{WORK_BRANCH}}` into `{{LIVE_BRANCH}}` (`Release vX.Y.Z`, merge commit, then tag `{{LIVE_BRANCH}}`).
+  - **Hotfix:** branch from `{{LIVE_BRANCH}}`, PR into `{{LIVE_BRANCH}}`, then merge `{{LIVE_BRANCH}}` back into `{{WORK_BRANCH}}` (single branch: skip the merge back).
+  - **Single branch** (`{{WORK_BRANCH}}` is `{{LIVE_BRANCH}}`): every merge is a release, so only {{OWNER}} merges, or Claude when {{OWNER}} says so.
+  - Never merge a red PR. With two branches, release PRs into `{{LIVE_BRANCH}}` too: Claude merges them (merge commit) once every check passes and the work checks out. Nobody pushes directly to `{{WORK_BRANCH}}` or `{{LIVE_BRANCH}}`.
 - **Definition of Done:**
   - Acceptance criteria are met.
   - Tests pass, with a new test where logic changed.
