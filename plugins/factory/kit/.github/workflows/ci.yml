@@ -1,9 +1,9 @@
-# CI: runs on every PR into dev and main. Pushes don't run it: every PR already ran the checks.
+# CI: runs on every PR into the work branch and the live branch. Pushes don't run it: every PR already ran the checks.
 name: CI
 
 on:
   pull_request:
-    branches: [dev, main]
+    branches: ["{{WORK_BRANCH}}", "{{LIVE_BRANCH}}"]
 
 concurrency:
   group: ci-${{ github.ref }}

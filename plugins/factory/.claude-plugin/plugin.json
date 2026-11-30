@@ -1,6 +1,6 @@
 {
   "name": "factory",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Sets up and updates a project with the factory kit: an agent team, GitHub work management, docs as code, ponytail, the code graph and a self-improving loop.",
   "author": { "name": "Adam Zvulun" },
   "repository": "https://github.com/Adamzvulun/setup",

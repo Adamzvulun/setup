@@ -27,7 +27,9 @@ Then, in the project: `/factory:setup`.
 
 Claude clones this repo and follows [`SETUP.md`](SETUP.md). The result is the same: the kit is copied into the project, so it works in every session, local or cloud, with nothing else installed.
 
-Setup asks for the project's name, its owner (whose word is final), the stack and its checks, then copies the kit, fills it in and opens a PR. Afterwards, by hand:
+Setup asks for the project's name, its owner (whose word is final), the stack and its checks, then copies the kit, fills it in and opens a PR.
+
+**A project with work already in it** works too. Setup first surveys it (its docs, branches, existing Claude Code setup and open work) and shows a plan before copying anything: which of its docs the kit uses in place (say, an `adr/` folder as the decisions folder), the branches it really uses, how a clash with its own agents or settings is settled, and a backlog and status filled from its open issues and TODOs. It never overwrites a file the project has. Afterwards, by hand:
 
 - create a `dev` branch and make it the default on GitHub;
 - for ponytail in web sessions, enable the `ponytail` plugin on your claude.ai account (its skills are copied into the project too).

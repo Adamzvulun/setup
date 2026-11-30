@@ -28,6 +28,10 @@ Files in `kit/` use these. `/factory:setup` fills them in, and no placeholder is
 | `{{STACK}}` | the stack, one line | TypeScript, React, Vite, Supabase, Vercel |
 | `{{CHECKS}}` | the full local checks, as a Markdown list of commands | `npx tsc -b`, `npx eslint .`, … |
 | `{{DATE}}` | the setup date, YYYY-MM-DD | 2026-11-30 |
+| `{{LIVE_BRANCH}}` | the branch that is live (default `main`) | main |
+| `{{WORK_BRANCH}}` | the branch PRs go into (default `dev`; the live branch if there's only one) | dev |
+
+An existing project can also keep a kit folder where it already keeps that kind of file: `--map docs/decisions=docs/adr` installs there, rewrites the kit's links to it, and updates follow it.
 
 ## Rules for turning Liron's files into kit files
 
