@@ -1,0 +1,11 @@
+{
+  "name": "adamzvulun",
+  "owner": { "name": "Adam Zvulun" },
+  "plugins": [
+    {
+      "name": "factory",
+      "source": "./plugins/factory",
+      "description": "Sets up and updates a project with the factory kit: an agent team, GitHub work management, docs as code, ponytail, the code graph and a self-improving loop."
+    }
+  ]
+}
